@@ -1,0 +1,19 @@
+# Android Build Files
+JioHomeJFE_source/build/
+JioHomeJFE_source/dist/
+
+# Binary APKs (Excluded from source repo, use Releases)
+*.apk
+*.idsig
+
+# Logs and temporary files
+*.log
+tools/
+.idea/
+*.swp
+
+# Keep Smali and Resources
+!JioHomeJFE_source/
+!Patched_APK/
+!Patched_APK/*.apk
+!Patched_APK/*.idsig

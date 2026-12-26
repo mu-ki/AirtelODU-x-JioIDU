@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+backups/
+known_hosts
+*.tar.gz
+*.log
+diagnostics/
+.env
+secrets.txt

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mugunth ODU</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2130;
+    --border: #2a2d3e;
+    --accent: #1DB954;
+    --accent-blue: #4A9EFF;
+    --accent-amber: #FFA500;
+    --accent-red: #FF4444;
+    --text: #e8eaf0;
+    --text-dim: #8b8fa8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 24px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); color: #000;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 20px;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header .subtitle { font-size: 12px; color: var(--text-dim); }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .uptime { font-size: 12px; color: var(--text-dim); }
+  .refresh-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 6px 14px; border-radius: 6px;
+    cursor: pointer; font-size: 13px;
+  }
+  .refresh-btn:hover { background: var(--border); }
+
+  /* Layout */
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-dim);
+    margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  }
+
+  /* KV Rows */
+  .kv-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-label { font-size: 13px; color: var(--text-dim); }
+  .kv-value { font-size: 13px; font-weight: 600; font-family: 'Cascadia Code', 'Consolas', monospace; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  }
+  .badge-green  { background: rgba(29,185,84,0.15);  color: var(--accent); }
+  .badge-blue   { background: rgba(74,158,255,0.15); color: var(--accent-blue); }
+  .badge-amber  { background: rgba(255,165,0,0.15);  color: var(--accent-amber); }
+  .badge-red    { background: rgba(255,68,68,0.15);  color: var(--accent-red); }
+  .badge-dim    { background: rgba(139,143,168,0.15); color: var(--text-dim); }
+
+  /* Speedtest */
+  .speed-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .speed-card { background: var(--surface2); border-radius: 8px; padding: 14px; text-align: center; }
+  .speed-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .speed-value { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .speed-unit { font-size: 11px; color: var(--text-dim); }
+  .speed-btn {
+    width: 100%; margin-top: 14px; padding: 10px;
+    background: var(--accent); color: #000; border: none;
+    border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+  .speed-btn:hover { opacity: 0.85; }
+  .speed-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Buttons */
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .btn {
+    flex: 1; min-width: 80px; padding: 9px 14px;
+    border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface2); color: var(--text);
+    cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: var(--border); }
+  .btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .btn.blue-active { background: var(--accent-blue); color: #000; border-color: var(--accent-blue); }
+
+  /* LED swatches */
+  .led-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .led-swatch {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 3px solid transparent; cursor: pointer;
+    transition: transform 0.1s, border-color 0.1s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .led-swatch:hover { transform: scale(1.1); }
+  .led-swatch.active { border-color: var(--text); }
+  .led-green  { background: #1DB954; }
+  .led-blue   { background: #4A9EFF; }
+  .led-amber  { background: #FFA500; }
+  .led-red    { background: #FF4444; }
+  .led-white  { background: #ffffff; }
+  .led-off    { background: #333; border: 2px solid var(--border); }
+  .led-label  { font-size: 11px; color: var(--text-dim); margin-top: 4px; text-align: center; width: 44px; }
+
+  /* APN form */
+  .form-row { display: flex; gap: 10px; margin-top: 12px; align-items: flex-end; }
+  .form-group { flex: 1; }
+  .form-label { font-size: 11px; color: var(--text-dim); margin-bottom: 5px; display: block; }
+  .form-input {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 8px 12px; border-radius: 7px; font-size: 13px;
+  }
+  .form-input:focus { outline: none; border-color: var(--accent); }
+  .form-submit {
+    padding: 8px 18px; background: var(--accent); color: #000;
+    border: none; border-radius: 7px; font-weight: 700; cursor: pointer; font-size: 13px;
+  }
+  .form-submit:hover { opacity: 0.85; }
+
+  /* Code block */
+  .code-block {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 7px; padding: 12px; margin-top: 10px;
+    font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 11px;
+    color: var(--text-dim); white-space: pre; overflow-x: auto; max-height: 180px;
+  }
+
+  /* Full-width cards */
+  .full-width { grid-column: 1 / -1; }
+
+  /* Status pill */
+  .status-pill {
+    display: inline-flex; gap: 6px; align-items: center;
+    background: var(--surface2); padding: 5px 12px; border-radius: 20px;
+    font-size: 12px;
+  }
+  .pulse {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">M</div>
+  <div>
+    <div class="header h1">Mugunth ODU</div>
+    <div class="header subtitle">Airtel AOD450 · Jio 5G</div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill">
+      <div class="pulse" id="onlinePulse"></div>
+      <span id="onlineLabel">checking...</span>
+    </div>
+    <span class="uptime" id="uptime">—</span>
+    <button class="refresh-btn" onclick="refreshStatus()">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid">
+
+    <!-- Link Status -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>Link Status</div>
+      <div class="kv-row"><span class="kv-label">Operator</span><span class="kv-value" id="operator">—</span></div>
+      <div class="kv-row"><span class="kv-label">RAT Mode</span><span class="kv-value" id="ratMode">—</span></div>
+      <div class="kv-row"><span class="kv-label">Registration</span><span class="kv-value" id="regState">—</span></div>
+      <div class="kv-row"><span class="kv-label">WAN IPv6</span><span class="kv-value" id="wanV6" style="font-size:11px">—</span></div>
+      <div class="kv-row"><span class="kv-label">LAN IP</span><span class="kv-value" id="lanIp">—</span></div>
+      <div class="kv-row"><span class="kv-label">CLAT IPv4</span><span class="kv-value" id="clatIp">—</span></div>
+      <div class="kv-row"><span class="kv-label">CWMP / ACS</span><span class="kv-value" id="cwmpStatus">—</span></div>
+    </div>
+
+    <!-- Speedtest -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>Speedtest</div>
+      <div class="speed-grid">
+        <div class="speed-card">
+          <div class="speed-label">Latency</div>
+          <div class="speed-value" id="speedLatency">—</div>
+          <div class="speed-unit">ms</div>
+        </div>
+        <div class="speed-card">
+          <div class="speed-label">Download</div>
+          <div class="speed-value" id="speedDown">—</div>
+          <div class="speed-unit">Mbps</div>
+        </div>
+        <div class="speed-card">
+          <div class="speed-label">Upload</div>
+          <div class="speed-value" id="speedUp">—</div>
+          <div class="speed-unit">Mbps</div>
+        </div>
+      </div>
+      <button class="speed-btn" id="speedBtn" onclick="runSpeedtest()">▶ Run Speedtest</button>
+    </div>
+
+    <!-- Network Lock -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>Network Lock</div>
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:8px">Select RAT mode for the modem</p>
+      <div class="btn-row">
+        <button class="btn" id="ratAuto" onclick="setRat(19)">Auto (4G/5G)</button>
+        <button class="btn" id="rat4g"   onclick="setRat(3)">4G Only</button>
+        <button class="btn" id="rat5g"   onclick="setRat(11)">5G Only</button>
+      </div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="btn" onclick="oduApiAction('reconnect')" style="color:var(--accent-amber)">⟳ Reconnect Data</button>
+        <button class="btn" onclick="oduApiAction('fix_routes')" style="color:var(--accent-blue)">⚙ Fix Routes</button>
+      </div>
+    </div>
+
+    <!-- APN Settings -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>APN & Data Settings</div>
+      <div class="kv-row"><span class="kv-label">Current APN</span><span class="kv-value" id="currentApn">jionet</span></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">New APN</label>
+          <input class="form-input" id="apnInput" type="text" value="jionet" placeholder="e.g. jionet">
+        </div>
+        <button class="form-submit" onclick="setApn()">Apply</button>
+      </div>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:8px">
+        Jio APN: <code>jionet</code> · PDP type: IPv6 (auto-CLAT for IPv4)
+      </p>
+    </div>
+
+    <!-- Interfaces & Routes -->
+    <div class="card full-width">
+      <div class="card-title"><div class="dot"></div>Interfaces &amp; Routes</div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="btn" onclick="loadInterfaces()">↻ Load</button>
+      </div>
+      <div class="code-block" id="ifaceOutput">Click "Load" to fetch live interface data...</div>
+    </div>
+
+    <!-- LED Control -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>LED Control</div>
+      <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Override smart LED color manually</p>
+      <div class="led-row" id="ledRow">
+        <div style="text-align:center">
+          <div class="led-swatch led-green" id="led-green" onclick="setLed('green')" title="Green (5G)"></div>
+          <div class="led-label">5G</div>
+        </div>
+        <div style="text-align:center">
+          <div class="led-swatch led-blue" id="led-blue" onclick="setLed('blue')" title="Blue (4G)"></div>
+          <div class="led-label">4G</div>
+        </div>
+        <div style="text-align:center">
+          <div class="led-swatch led-amber" id="led-amber" onclick="setLed('amber')" title="Amber (no internet)"></div>
+          <div class="led-label">No Net</div>
+        </div>
+        <div style="text-align:center">
+          <div class="led-swatch led-red" id="led-red" onclick="setLed('red')" title="Red (no signal)"></div>
+          <div class="led-label">No Sig</div>
+        </div>
+        <div style="text-align:center">
+          <div class="led-swatch led-white" id="led-white" onclick="setLed('white')" title="White"></div>
+          <div class="led-label">White</div>
+        </div>
+        <div style="text-align:center">
+          <div class="led-swatch led-off" id="led-off" onclick="setLed('off')" title="Off">✕</div>
+          <div class="led-label">Off</div>
+        </div>
+      </div>
+      <div id="ledStatus" style="font-size:12px;color:var(--text-dim);margin-top:10px"></div>
+    </div>
+
+    <!-- CWMP Status -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>CWMP / Remote Management</div>
+      <div class="kv-row">
+        <span class="kv-label">ACS (Airtel TR-069)</span>
+        <span class="badge badge-green" id="cwmpBadge">checking...</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-label">ACS DNS Sinkhole</span>
+        <span class="badge badge-green">127.0.0.1</span>
+      </div>
+      <div class="kv-row">
+        <span class="kv-label">Firewall port 7547</span>
+        <span class="badge badge-green">BLOCKED</span>
+      </div>
+      <p style="font-size:11px;color:var(--text-dim);margin-top:12px">
+        Airtel ACS domains are sinkholed to 127.0.0.1.<br>
+        Remote management is fully disabled.
+      </p>
+    </div>
+
+  </div><!-- /grid -->
+</div><!-- /container -->
+
+<script>
+// ─── API ────────────────────────────────────────────────────────────────────
+async function oduApi(params) {
+  const r = await fetch('/cgi-bin/odu_api.sh?' + new URLSearchParams(params));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function oduApiAction(cmd, extraParams = {}) {
+  try {
+    const d = await oduApi({ cmd, ...extraParams });
+    console.log(cmd, d);
+    return d;
+  } catch (e) {
+    console.error(cmd, e);
+    return { ok: false, error: e.message };
+  }
+}
+
+// ─── Status Refresh ──────────────────────────────────────────────────────────
+async function refreshStatus() {
+  try {
+    const d = await oduApi({ cmd: 'status' });
+
+    document.getElementById('uptime').textContent = d.uptime || '—';
+    document.getElementById('operator').textContent = d.operator || '—';
+    document.getElementById('ratMode').textContent = d.rat || '—';
+    document.getElementById('wanV6').textContent = d.wan_v6 || 'none';
+    document.getElementById('lanIp').textContent = d.lan_ip || '—';
+    document.getElementById('clatIp').textContent = d.clat_ip || 'none';
+    document.getElementById('currentApn').textContent = 'jionet';
+
+    // Registration badge
+    const regEl = document.getElementById('regState');
+    const regMap = {
+      registered_5g: ['5G NR ✓', 'badge-green'],
+      roaming_5g:    ['5G Roaming', 'badge-amber'],
+      registered_4g: ['4G LTE ✓', 'badge-blue'],
+      roaming_4g:    ['4G Roaming', 'badge-amber'],
+      unregistered:  ['Not Registered', 'badge-red'],
+    };
+    const [regText, regClass] = regMap[d.reg_state] || ['Unknown', 'badge-dim'];
+    regEl.className = 'badge ' + regClass;
+    regEl.textContent = regText;
+
+    // Online indicator
+    const online = d.internet === true || d.internet === 'true';
+    const pulse = document.getElementById('onlinePulse');
+    pulse.style.background = online ? 'var(--accent)' : 'var(--accent-red)';
+    document.getElementById('onlineLabel').textContent = online ? 'Online' : 'Offline';
+
+    // CWMP badge
+    const cwmpEl = document.getElementById('cwmpBadge');
+    const cwmpStatus = document.getElementById('cwmpStatus');
+    if (d.cwmp && d.cwmp.includes('disabled')) {
+      cwmpEl.className = 'badge badge-green';
+      cwmpEl.textContent = 'DISABLED ✓';
+      cwmpStatus.className = 'badge badge-green';
+      cwmpStatus.textContent = 'DISABLED ✓';
+    } else {
+      cwmpEl.className = 'badge badge-red';
+      cwmpEl.textContent = d.cwmp || 'Unknown';
+      cwmpStatus.className = 'badge badge-red';
+      cwmpStatus.textContent = d.cwmp || 'Unknown';
+    }
+
+  } catch (e) {
+    document.getElementById('onlineLabel').textContent = 'OFFLINE';
+    document.getElementById('onlinePulse').style.background = 'var(--accent-red)';
+    console.error('Status fetch failed:', e);
+  }
+}
+
+// ─── Speedtest ───────────────────────────────────────────────────────────────
+async function runSpeedtest() {
+  const btn = document.getElementById('speedBtn');
+  btn.disabled = true; btn.textContent = '⏳ Testing...';
+  document.getElementById('speedLatency').textContent = '—';
+  document.getElementById('speedDown').textContent = '—';
+  document.getElementById('speedUp').textContent = '—';
+
+  try {
+    // Latency test
+    const t0 = performance.now();
+    await fetch('https://speed.cloudflare.com/__down?bytes=0', { cache: 'no-store' });
+    const latency = Math.round(performance.now() - t0);
+    document.getElementById('speedLatency').textContent = latency;
+
+    // Download test ~5MB
+    const dlStart = performance.now();
+    const dlResp = await fetch('https://speed.cloudflare.com/__down?bytes=5000000', { cache: 'no-store' });
+    await dlResp.arrayBuffer();
+    const dlTime = (performance.now() - dlStart) / 1000;
+    const dlMbps = ((5 * 8) / dlTime).toFixed(1);
+    document.getElementById('speedDown').textContent = dlMbps;
+
+    // Upload test ~1MB
+    const ulData = new Uint8Array(1000000);
+    const ulStart = performance.now();
+    await fetch('https://speed.cloudflare.com/__up', {
+      method: 'POST', body: ulData, cache: 'no-store',
+      headers: { 'Content-Type': 'application/octet-stream' }
+    });
+    const ulTime = (performance.now() - ulStart) / 1000;
+    const ulMbps = ((1 * 8) / ulTime).toFixed(1);
+    document.getElementById('speedUp').textContent = ulMbps;
+
+  } catch (e) {
+    document.getElementById('speedLatency').textContent = 'ERR';
+    console.error('Speedtest failed:', e);
+  }
+  btn.disabled = false; btn.textContent = '▶ Run Speedtest';
+}
+
+// ─── RAT Control ─────────────────────────────────────────────────────────────
+async function setRat(rat) {
+  document.querySelectorAll('#ratAuto,#rat4g,#rat5g').forEach(b => b.classList.remove('active', 'blue-active'));
+  const map = { 19: 'ratAuto', 3: 'rat4g', 11: 'rat5g' };
+  if (map[rat]) document.getElementById(map[rat]).classList.add(rat === 3 ? 'blue-active' : 'active');
+  await oduApiAction('set_rat', { rat });
+  setTimeout(refreshStatus, 5000);
+}
+
+// ─── APN ─────────────────────────────────────────────────────────────────────
+async function setApn() {
+  const apn = document.getElementById('apnInput').value.trim();
+  if (!apn) return;
+  await oduApiAction('set_apn', { apn });
+  document.getElementById('currentApn').textContent = apn;
+  setTimeout(refreshStatus, 8000);
+}
+
+// ─── LED ─────────────────────────────────────────────────────────────────────
+async function setLed(color) {
+  document.querySelectorAll('.led-swatch').forEach(el => el.classList.remove('active'));
+  const el = document.getElementById('led-' + color);
+  if (el) el.classList.add('active');
+  document.getElementById('ledStatus').textContent = 'Setting LED to ' + color + '...';
+  const d = await oduApiAction('set_led', { color });
+  document.getElementById('ledStatus').textContent = d.ok ? '✓ LED set to ' + color : '✗ Failed: ' + d.error;
+}
+
+// ─── Interfaces ───────────────────────────────────────────────────────────────
+async function loadInterfaces() {
+  const el = document.getElementById('ifaceOutput');
+  el.textContent = 'Loading...';
+  try {
+    const d = await oduApi({ cmd: 'interfaces' });
+    const ifaces = (d.interfaces || '').split('|').join('\n');
+    const routes = (d.routes || '').split('|').join('\n');
+    el.textContent = '── ip addr ──\n' + ifaces + '\n── ip route ──\n' + routes;
+  } catch (e) {
+    el.textContent = 'Error: ' + e.message;
+  }
+}
+
+// ─── Auto-refresh ─────────────────────────────────────────────────────────────
+refreshStatus();
+setInterval(refreshStatus, 30000);
+</script>
+</body>
+</html>
