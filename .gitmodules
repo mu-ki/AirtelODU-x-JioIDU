@@ -1,0 +1,12 @@
+[submodule "refs/AOD4101ZY"]
+	path = refs/AOD4101ZY
+	url = https://github.com/HelloNetCraft/AOD4101ZY.git
+[submodule "refs/idu-unlock"]
+	path = refs/idu-unlock
+	url = https://github.com/wpfyorg/idu-unlock.git
+[submodule "refs/Airfiber_Unlock"]
+	path = refs/Airfiber_Unlock
+	url = https://github.com/abhigyan17/Airfiber_Unlock.git
+[submodule "refs/unlock-airtel-router"]
+	path = refs/unlock-airtel-router
+	url = https://github.com/sanidhyy/unlock-airtel-router.git
