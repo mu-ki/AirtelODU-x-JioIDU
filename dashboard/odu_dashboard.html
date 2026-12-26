@@ -176,6 +176,10 @@
       <span id="onlineLabel">checking...</span>
     </div>
     <span class="uptime" id="uptime">—</span>
+    <a href="http://192.168.1.1/dashboard.html" target="_blank"
+       style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+      🏠 IDU Dashboard
+    </a>
     <button class="refresh-btn" onclick="refreshStatus()">↻ Refresh</button>
   </div>
 </div>
@@ -316,17 +320,25 @@
 </div><!-- /container -->
 
 <script>
-// ─── API ────────────────────────────────────────────────────────────────────
-async function oduApi(params) {
-  const r = await fetch('/cgi-bin/odu_api.sh?' + new URLSearchParams(params));
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
+// ─── API (XHR — avoids Chromium Private Network Access block on fetch()) ──────
+function oduApi(params) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/cgi-bin/odu_api.sh?' + new URLSearchParams(params));
+    xhr.timeout = 10000;
+    xhr.onload = () => {
+      try { resolve(JSON.parse(xhr.responseText)); }
+      catch(e) { reject(new Error('JSON parse: ' + e.message + ' body: ' + xhr.responseText.substring(0,80))); }
+    };
+    xhr.onerror = () => reject(new Error('Network error'));
+    xhr.ontimeout = () => reject(new Error('Timeout'));
+    xhr.send();
+  });
 }
 
 async function oduApiAction(cmd, extraParams = {}) {
   try {
     const d = await oduApi({ cmd, ...extraParams });
-    console.log(cmd, d);
     return d;
   } catch (e) {
     console.error(cmd, e);
@@ -335,51 +347,61 @@ async function oduApiAction(cmd, extraParams = {}) {
 }
 
 // ─── Status Refresh ──────────────────────────────────────────────────────────
+// CGI field map: uptime_min, rat_val, rat_cur, reg (HOME/ROAM/UNREG),
+//                operator, cereg, c5greg, wan_v6, lan_ip, clat_ip,
+//                cwmp_enabled, watchdog, sim
 async function refreshStatus() {
   try {
     const d = await oduApi({ cmd: 'status' });
 
-    document.getElementById('uptime').textContent = d.uptime || '—';
+    // Uptime
+    if (d.uptime_min !== undefined) {
+      const h = Math.floor(d.uptime_min / 60), m = d.uptime_min % 60;
+      document.getElementById('uptime').textContent = `${h}h ${m}m`;
+    }
+
     document.getElementById('operator').textContent = d.operator || '—';
-    document.getElementById('ratMode').textContent = d.rat || '—';
+    // RAT display: rat_cur = "4/5G", rat_val = numeric mode
+    const ratDisplay = d.rat_cur ? `${d.rat_cur} (mode ${d.rat_val})` : (d.rat_val || '—');
+    document.getElementById('ratMode').textContent = ratDisplay;
     document.getElementById('wanV6').textContent = d.wan_v6 || 'none';
     document.getElementById('lanIp').textContent = d.lan_ip || '—';
     document.getElementById('clatIp').textContent = d.clat_ip || 'none';
-    document.getElementById('currentApn').textContent = 'jionet';
 
-    // Registration badge
+    // Registration badge — CGI returns reg: "HOME", "ROAM", "UNREG", or cereg/c5greg
     const regEl = document.getElementById('regState');
-    const regMap = {
-      registered_5g: ['5G NR ✓', 'badge-green'],
-      roaming_5g:    ['5G Roaming', 'badge-amber'],
-      registered_4g: ['4G LTE ✓', 'badge-blue'],
-      roaming_4g:    ['4G Roaming', 'badge-amber'],
-      unregistered:  ['Not Registered', 'badge-red'],
-    };
-    const [regText, regClass] = regMap[d.reg_state] || ['Unknown', 'badge-dim'];
+    const on5g = d.c5greg === '1' || d.c5greg === 1;
+    const on4g = d.cereg === '1' || d.cereg === 1;
+    const roam = d.reg === 'ROAM';
+    let regText = 'Unknown', regClass = 'badge-dim';
+    if (on5g && !roam)      { regText = '5G NR ✓';        regClass = 'badge-green'; }
+    else if (on5g && roam)  { regText = '5G Roaming';      regClass = 'badge-amber'; }
+    else if (on4g && !roam) { regText = '4G LTE ✓';        regClass = 'badge-blue'; }
+    else if (on4g && roam)  { regText = '4G Roaming';      regClass = 'badge-amber'; }
+    else if (d.reg === 'HOME' || d.reg === 'ROAM') { regText = d.reg === 'HOME' ? '4G LTE ✓' : '4G Roaming'; regClass = on4g || d.reg==='HOME' ? 'badge-blue' : 'badge-amber'; }
+    else                    { regText = 'No Signal';        regClass = 'badge-red'; }
     regEl.className = 'badge ' + regClass;
     regEl.textContent = regText;
 
-    // Online indicator
-    const online = d.internet === true || d.internet === 'true';
-    const pulse = document.getElementById('onlinePulse');
-    pulse.style.background = online ? 'var(--accent)' : 'var(--accent-red)';
+    // Online: check CLAT IP exists as proxy for internet
+    const online = !!(d.clat_ip && d.clat_ip !== 'none' && d.clat_ip !== '');
+    document.getElementById('onlinePulse').style.background = online ? 'var(--accent)' : 'var(--accent-red)';
     document.getElementById('onlineLabel').textContent = online ? 'Online' : 'Offline';
 
-    // CWMP badge
+    // CWMP — cwmp_enabled: "0" = disabled (good), anything else = enabled
     const cwmpEl = document.getElementById('cwmpBadge');
     const cwmpStatus = document.getElementById('cwmpStatus');
-    if (d.cwmp && d.cwmp.includes('disabled')) {
-      cwmpEl.className = 'badge badge-green';
-      cwmpEl.textContent = 'DISABLED ✓';
-      cwmpStatus.className = 'badge badge-green';
-      cwmpStatus.textContent = 'DISABLED ✓';
-    } else {
-      cwmpEl.className = 'badge badge-red';
-      cwmpEl.textContent = d.cwmp || 'Unknown';
-      cwmpStatus.className = 'badge badge-red';
-      cwmpStatus.textContent = d.cwmp || 'Unknown';
-    }
+    const cwmpOff = d.cwmp_enabled === '0' || d.cwmp_enabled === 0 || !d.cwmp_enabled;
+    const cwmpText = cwmpOff ? 'DISABLED ✓' : `ACTIVE (${d.cwmp_enabled})`;
+    const cwmpClass = cwmpOff ? 'badge-green' : 'badge-red';
+    cwmpEl.className = 'badge ' + cwmpClass; cwmpEl.textContent = cwmpText;
+    cwmpStatus.className = 'badge ' + cwmpClass; cwmpStatus.textContent = cwmpText;
+
+    // Highlight active RAT button
+    document.querySelectorAll('#ratAuto,#rat4g,#rat5g').forEach(b => b.classList.remove('active','blue-active'));
+    const ratMap = {'19':'ratAuto','3':'rat4g','11':'rat5g'};
+    const activeBtn = ratMap[String(d.rat_val)];
+    if (activeBtn) document.getElementById(activeBtn).classList.add(d.rat_val==='3' ? 'blue-active' : 'active');
 
   } catch (e) {
     document.getElementById('onlineLabel').textContent = 'OFFLINE';
@@ -464,7 +486,7 @@ async function loadInterfaces() {
   try {
     const d = await oduApi({ cmd: 'interfaces' });
     const ifaces = (d.interfaces || '').split('|').join('\n');
-    const routes = (d.routes || '').split('|').join('\n');
+    const routes  = (d.routes    || '').split('|').join('\n');
     el.textContent = '── ip addr ──\n' + ifaces + '\n── ip route ──\n' + routes;
   } catch (e) {
     el.textContent = 'Error: ' + e.message;

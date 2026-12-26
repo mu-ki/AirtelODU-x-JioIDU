@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mugunth IDU</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161920;
+    --surface2: #1e2130;
+    --border: #2a2d3e;
+    --accent: #4A9EFF;
+    --accent-green: #1DB954;
+    --accent-amber: #FFA500;
+    --accent-red: #FF4444;
+    --accent-purple: #a78bfa;
+    --text: #e8eaf0;
+    --text-dim: #8b8fa8;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 24px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    width: 40px; height: 40px; border-radius: 10px;
+    background: var(--accent); color: #000;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 20px;
+  }
+  .header-title { font-size: 18px; font-weight: 700; }
+  .header-sub { font-size: 12px; color: var(--text-dim); }
+  .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .uptime-pill {
+    display: inline-flex; gap: 6px; align-items: center;
+    background: var(--surface2); padding: 5px 12px; border-radius: 20px; font-size: 12px;
+  }
+  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .refresh-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  .refresh-btn:hover { background: var(--border); }
+
+  /* Layout */
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .full-width { grid-column: 1 / -1; }
+  @media (max-width: 750px) { .grid, .grid-3 { grid-template-columns: 1fr; } }
+
+  /* Cards */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .card-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-dim); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .card-title .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+  .card-title .dot-green { background: var(--accent-green); }
+  .card-title .dot-purple { background: var(--accent-purple); }
+  .card-title .dot-amber { background: var(--accent-amber); }
+
+  /* KV */
+  .kv-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-label { font-size: 13px; color: var(--text-dim); }
+  .kv-value { font-size: 13px; font-weight: 600; font-family: 'Cascadia Code', 'Consolas', monospace; }
+
+  /* Badges */
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-green  { background: rgba(29,185,84,0.15);  color: var(--accent-green); }
+  .badge-blue   { background: rgba(74,158,255,0.15); color: var(--accent); }
+  .badge-amber  { background: rgba(255,165,0,0.15);  color: var(--accent-amber); }
+  .badge-red    { background: rgba(255,68,68,0.15);  color: var(--accent-red); }
+  .badge-purple { background: rgba(167,139,250,0.15);color: var(--accent-purple); }
+
+  /* Stat cards */
+  .stat-card { background: var(--surface2); border-radius: 8px; padding: 16px; text-align: center; }
+  .stat-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .stat-value { font-size: 26px; font-weight: 800; color: var(--accent); }
+  .stat-unit  { font-size: 11px; color: var(--text-dim); }
+
+  /* WiFi bands */
+  .wifi-band {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: var(--surface2); border-radius: 8px; margin-bottom: 10px;
+  }
+  .wifi-band:last-child { margin-bottom: 0; }
+  .wifi-icon { font-size: 22px; }
+  .wifi-info { flex: 1; }
+  .wifi-ssid { font-size: 14px; font-weight: 700; }
+  .wifi-meta { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+  .wifi-clients { font-size: 20px; font-weight: 800; color: var(--accent-green); }
+  .wifi-clients-label { font-size: 10px; color: var(--text-dim); }
+
+  /* Client table */
+  .client-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .client-table th { text-align: left; color: var(--text-dim); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .client-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); }
+  .client-table tr:last-child td { border-bottom: none; }
+  .client-table tr:hover td { background: var(--surface2); }
+  .mac-cell { font-family: monospace; color: var(--text-dim); }
+
+  /* Speedtest */
+  .speed-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .speed-btn {
+    width: 100%; margin-top: 14px; padding: 10px;
+    background: var(--accent); color: #000; border: none;
+    border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+  .speed-btn:hover { opacity: 0.85; }
+  .speed-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Progress bar */
+  .progress-bar { background: var(--surface2); border-radius: 4px; height: 8px; margin-top: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.4s; }
+  .progress-fill.green { background: var(--accent-green); }
+  .progress-fill.amber { background: var(--accent-amber); }
+
+  /* Action buttons */
+  .action-btn {
+    flex: 1; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--surface2); color: var(--text);
+    cursor: pointer; font-size: 13px; font-weight: 600; text-align: center;
+    transition: all 0.15s;
+  }
+  .action-btn:hover { background: var(--border); }
+  .action-btn.danger { color: var(--accent-red); }
+  .action-btn.warning { color: var(--accent-amber); }
+  .action-btn.primary { color: var(--accent); }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .action-status { font-size: 12px; color: var(--text-dim); margin-top: 8px; min-height: 18px; }
+
+  /* WiFi settings form overrides */
+  .wifi-form-input {
+    width: 100%; background: var(--bg) !important; border: 1px solid var(--border);
+    color: var(--text) !important; padding: 8px 12px; border-radius: 7px; font-size: 13px;
+    -webkit-text-fill-color: var(--text) !important;
+    box-shadow: none !important; outline: none;
+  }
+  .wifi-form-input:focus { border-color: var(--accent); }
+  .wifi-form-input:-webkit-autofill,
+  .wifi-form-input:-webkit-autofill:hover,
+  .wifi-form-input:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px var(--bg) inset !important;
+    -webkit-text-fill-color: var(--text) !important;
+  }
+  select.wifi-form-input {
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b8fa8' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; padding-right: 28px;
+    cursor: pointer;
+  }
+  select.wifi-form-input option { background: var(--surface2); color: var(--text); }
+  .wifi-apply-btn {
+    width: 100%; margin-top: 12px; padding: 10px;
+    background: var(--accent); color: #000; border: none;
+    border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 13px;
+  }
+  .wifi-apply-btn:hover { opacity: 0.85; }
+  .wifi-band-card {
+    background: var(--surface2); border-radius: 8px; padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .wifi-pw-wrap { display: flex; gap: 6px; }
+  .wifi-pw-wrap .wifi-form-input { flex: 1; }
+  .wifi-eye-btn {
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text-dim); padding: 0 10px; border-radius: 7px; cursor: pointer; font-size: 14px;
+  }
+  .wifi-eye-btn:hover { color: var(--text); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">I</div>
+  <div>
+    <div class="header-title">Mugunth IDU</div>
+    <div class="header-sub">JioRouter AX6000 · OpenWrt 25.12.7</div>
+  </div>
+  <div class="header-right">
+    <div class="uptime-pill">
+      <div class="pulse" id="onlinePulse"></div>
+      <span id="onlineLabel">checking...</span>
+    </div>
+    <span style="font-size:12px;color:var(--text-dim)" id="uptimeLabel">—</span>
+    <a href="http://192.168.0.1/dashboard.html" target="_blank"
+       style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+      📡 ODU Dashboard
+    </a>
+    <a href="/nas.html"
+       style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 14px;border-radius:6px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+      💾 NAS Files
+    </a>
+    <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Row 1: WAN + System stats -->
+  <div class="grid" style="margin-bottom:20px">
+
+    <!-- WAN Status -->
+    <div class="card">
+      <div class="card-title"><div class="dot"></div>WAN Status</div>
+      <div class="kv-row"><span class="kv-label">WAN IPv4</span><span class="kv-value" id="wanIpv4">—</span></div>
+      <div class="kv-row"><span class="kv-label">WAN IPv6</span><span class="kv-value" id="wanIpv6" style="font-size:11px">—</span></div>
+      <div class="kv-row"><span class="kv-label">Gateway</span><span class="kv-value" id="wanGw">—</span></div>
+      <div class="kv-row"><span class="kv-label">DNS</span><span class="kv-value" id="wanDns">—</span></div>
+      <div class="kv-row"><span class="kv-label">WAN Uptime</span><span class="kv-value" id="wanUptime">—</span></div>
+      <div class="kv-row"><span class="kv-label">Internet</span><span class="badge badge-green" id="internetBadge">checking...</span></div>
+    </div>
+
+    <!-- System Stats -->
+    <div class="card">
+      <div class="card-title"><div class="dot dot-green"></div>System</div>
+      <div class="kv-row">
+        <span class="kv-label">CPU Load</span>
+        <span class="kv-value" id="cpuLoad">—</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill green" id="cpuBar" style="width:0%"></div></div>
+      <div style="margin-top:12px" class="kv-row">
+        <span class="kv-label">Memory</span>
+        <span class="kv-value" id="memUsed">—</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="memBar" style="width:0%"></div></div>
+      <div style="margin-top:12px">
+        <div class="kv-row"><span class="kv-label">Temperature</span><span class="kv-value" id="cpuTemp">—</span></div>
+        <div class="kv-row"><span class="kv-label">Firmware</span><span class="kv-value" style="font-size:11px" id="fwVer">OpenWrt 25.12.7</span></div>
+        <div class="kv-row"><span class="kv-label">Kernel</span><span class="kv-value" id="kernelVer">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: WiFi + Clients -->
+  <div class="grid" style="margin-bottom:20px">
+
+    <!-- WiFi Bands -->
+    <div class="card">
+      <div class="card-title"><div class="dot dot-purple"></div>WiFi</div>
+      <div class="wifi-band" id="wifi24">
+        <div class="wifi-icon">📶</div>
+        <div class="wifi-info">
+          <div class="wifi-ssid" id="ssid24">—</div>
+          <div class="wifi-meta" id="meta24">2.4 GHz · loading...</div>
+        </div>
+        <div style="text-align:center">
+          <div class="wifi-clients" id="clients24">—</div>
+          <div class="wifi-clients-label">clients</div>
+        </div>
+      </div>
+      <div class="wifi-band" id="wifi5">
+        <div class="wifi-icon">📡</div>
+        <div class="wifi-info">
+          <div class="wifi-ssid" id="ssid5">—</div>
+          <div class="wifi-meta" id="meta5">5 GHz · loading...</div>
+        </div>
+        <div style="text-align:center">
+          <div class="wifi-clients" id="clients5">—</div>
+          <div class="wifi-clients-label">clients</div>
+        </div>
+      </div>
+      <div class="btn-row" style="margin-top:14px">
+        <button class="action-btn warning" onclick="iduAction('restart_wifi')">↺ Restart WiFi</button>
+        <button class="action-btn primary" onclick="iduAction('restart_wan')">↺ Restart WAN</button>
+      </div>
+    </div>
+
+    <!-- Speedtest -->
+    <div class="card">
+      <div class="card-title"><div class="dot dot-amber"></div>Speedtest</div>
+      <div class="speed-grid">
+        <div class="stat-card">
+          <div class="stat-label">Latency</div>
+          <div class="stat-value" id="speedLatency">—</div>
+          <div class="stat-unit">ms</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Download</div>
+          <div class="stat-value" id="speedDown">—</div>
+          <div class="stat-unit">Mbps</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Upload</div>
+          <div class="stat-value" id="speedUp">—</div>
+          <div class="stat-unit">Mbps</div>
+        </div>
+      </div>
+      <button class="speed-btn" id="speedBtn" onclick="runSpeedtest()">▶ Run Speedtest</button>
+    </div>
+  </div>
+
+  <!-- Connected Clients (full width) -->
+  <div class="card full-width" style="margin-bottom:20px">
+    <div class="card-title" style="margin-bottom:12px">
+      <div class="dot dot-green"></div>Connected Clients
+      <span class="badge badge-green" id="totalClients" style="margin-left:auto">— devices</span>
+      <button class="refresh-btn" style="margin-left:8px" onclick="loadClients()">↻</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="client-table">
+        <thead>
+          <tr>
+            <th>Hostname</th>
+            <th>IP Address</th>
+            <th>MAC Address</th>
+            <th>Interface</th>
+            <th>Lease Time</th>
+          </tr>
+        </thead>
+        <tbody id="clientsTable">
+          <tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:20px">Loading clients...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- WiFi Settings -->
+  <div class="card full-width" style="margin-bottom:20px">
+    <div class="card-title"><div class="dot dot-purple"></div>WiFi Settings
+      <button class="refresh-btn" style="margin-left:auto" onclick="loadWifiSettings()">↻ Load</button>
+    </div>
+    <div class="grid" id="wifiSettingsGrid" style="gap:16px">
+
+      <!-- 2.4 GHz -->
+      <div class="wifi-band-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <span style="font-weight:700;font-size:14px">📶 2.4 GHz</span>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+            <input type="checkbox" id="wifi24enabled" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span style="color:var(--text-dim)">Enabled</span>
+          </label>
+        </div>
+        <div style="display:grid;gap:12px">
+          <div>
+            <label class="form-label">SSID</label>
+            <input class="wifi-form-input" id="wifi24ssid" type="text" placeholder="2.4GHz network name" autocomplete="off">
+          </div>
+          <div>
+            <label class="form-label">Password</label>
+            <div class="wifi-pw-wrap">
+              <input class="wifi-form-input" id="wifi24pass" type="password" placeholder="WiFi password" autocomplete="new-password">
+              <button class="wifi-eye-btn" onclick="togglePw('wifi24pass')">👁</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Channel</label>
+            <select class="wifi-form-input" id="wifi24ch">
+              <option value="auto">Auto</option>
+              <option value="1">1 (2412 MHz)</option>
+              <option value="6">6 (2437 MHz)</option>
+              <option value="11">11 (2462 MHz)</option>
+            </select>
+          </div>
+        </div>
+        <button class="wifi-apply-btn" onclick="applyWifi('24')">✓ Apply 2.4 GHz</button>
+      </div>
+
+      <!-- 5 GHz -->
+      <div class="wifi-band-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+          <span style="font-weight:700;font-size:14px">📡 5 GHz</span>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+            <input type="checkbox" id="wifi5enabled" style="width:16px;height:16px;accent-color:var(--accent)">
+            <span style="color:var(--text-dim)">Enabled</span>
+          </label>
+        </div>
+        <div style="display:grid;gap:12px">
+          <div>
+            <label class="form-label">SSID</label>
+            <input class="wifi-form-input" id="wifi5ssid" type="text" placeholder="5GHz network name" autocomplete="off">
+          </div>
+          <div>
+            <label class="form-label">Password</label>
+            <div class="wifi-pw-wrap">
+              <input class="wifi-form-input" id="wifi5pass" type="password" placeholder="WiFi password" autocomplete="new-password">
+              <button class="wifi-eye-btn" onclick="togglePw('wifi5pass')">👁</button>
+            </div>
+          </div>
+          <div>
+            <label class="form-label">Channel</label>
+            <select class="wifi-form-input" id="wifi5ch">
+              <option value="auto">Auto</option>
+              <option value="36">36</option>
+              <option value="40">40</option>
+              <option value="44">44</option>
+              <option value="48">48</option>
+              <option value="100">100</option>
+              <option value="104">104</option>
+              <option value="149">149</option>
+              <option value="153">153</option>
+              <option value="157">157</option>
+              <option value="161">161</option>
+            </select>
+          </div>
+        </div>
+        <button class="wifi-apply-btn" onclick="applyWifi('5')">✓ Apply 5 GHz</button>
+      </div>
+
+    </div>
+    <div class="action-status" id="wifiSettingsStatus" style="margin-top:10px"></div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="card full-width">
+    <div class="card-title"><div class="dot dot-amber"></div>Quick Actions</div>
+    <div class="btn-row">
+      <button class="action-btn primary"  onclick="iduAction('restart_wifi')">📶 Restart WiFi</button>
+      <button class="action-btn primary"  onclick="iduAction('restart_wan')">🌐 Restart WAN</button>
+      <button class="action-btn warning"  onclick="iduAction('flush_dns')">🔄 Flush DNS</button>
+      <button class="action-btn warning"  onclick="iduAction('clear_leases')">🗑 Clear DHCP Leases</button>
+      <button class="action-btn danger"   onclick="confirmReboot()">⚡ Reboot Router</button>
+      <a href="/nas.html" class="action-btn primary" style="text-decoration:none;display:inline-flex;align-items:center;gap:6px">💾 NAS Files</a>
+    </div>
+    <div class="action-status" id="actionStatus"></div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─── API ─────────────────────────────────────────────────────────────────────
+async function iduApi(params) {
+  const r = await fetch('/cgi-bin/idu_api.sh?' + new URLSearchParams(params));
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function iduAction(cmd, extra = {}) {
+  const statusEl = document.getElementById('actionStatus');
+  statusEl.textContent = '⏳ Running ' + cmd + '...';
+  try {
+    const d = await iduApi({ cmd, ...extra });
+    statusEl.textContent = d.ok ? '✓ ' + (d.message || cmd + ' OK') : '✗ ' + d.error;
+    setTimeout(refreshAll, 3000);
+  } catch(e) {
+    statusEl.textContent = '✗ Error: ' + e.message;
+  }
+}
+
+// ─── Status ───────────────────────────────────────────────────────────────────
+async function refreshAll() {
+  refreshStatus();
+  loadClients();
+}
+
+async function refreshStatus() {
+  try {
+    const d = await iduApi({ cmd: 'status' });
+
+    // Online
+    const online = d.internet === true || d.internet === 'true';
+    document.getElementById('onlinePulse').style.background = online ? 'var(--accent-green)' : 'var(--accent-red)';
+    document.getElementById('onlineLabel').textContent = online ? 'Online' : 'Offline';
+    document.getElementById('uptimeLabel').textContent = d.uptime || '—';
+
+    // WAN
+    document.getElementById('wanIpv4').textContent = d.wan_ipv4 || 'none';
+    document.getElementById('wanIpv6').textContent = d.wan_ipv6 || 'none';
+    document.getElementById('wanGw').textContent = d.wan_gw || '—';
+    document.getElementById('wanDns').textContent = d.wan_dns || '—';
+    document.getElementById('wanUptime').textContent = d.wan_uptime || '—';
+    const intBadge = document.getElementById('internetBadge');
+    intBadge.className = 'badge ' + (online ? 'badge-green' : 'badge-red');
+    intBadge.textContent = online ? 'Connected ✓' : 'Offline ✗';
+
+    // System
+    const cpuPct = parseFloat(d.cpu_pct) || 0;
+    document.getElementById('cpuLoad').textContent = cpuPct.toFixed(1) + '%';
+    document.getElementById('cpuBar').style.width = cpuPct + '%';
+    document.getElementById('cpuBar').className = 'progress-fill ' + (cpuPct > 80 ? 'amber' : 'green');
+
+    const memPct = parseFloat(d.mem_pct) || 0;
+    document.getElementById('memUsed').textContent = (d.mem_used || '—') + ' / ' + (d.mem_total || '—');
+    document.getElementById('memBar').style.width = memPct + '%';
+
+    document.getElementById('cpuTemp').textContent = d.temp ? d.temp + ' °C' : '—';
+    document.getElementById('kernelVer').textContent = d.kernel || '—';
+
+    // WiFi
+    if (d.wifi) {
+      const w = d.wifi;
+      document.getElementById('ssid24').textContent = w.ssid_24 || '—';
+      document.getElementById('meta24').textContent = `2.4 GHz · Ch ${w.ch_24 || '?'} · ${w.mode_24 || ''}`;
+      document.getElementById('clients24').textContent = w.clients_24 ?? '—';
+      document.getElementById('ssid5').textContent = w.ssid_5 || '—';
+      document.getElementById('meta5').textContent = `5 GHz · Ch ${w.ch_5 || '?'} · ${w.mode_5 || ''}`;
+      document.getElementById('clients5').textContent = w.clients_5 ?? '—';
+    }
+
+  } catch(e) {
+    document.getElementById('onlineLabel').textContent = 'OFFLINE';
+    document.getElementById('onlinePulse').style.background = 'var(--accent-red)';
+    console.error(e);
+  }
+}
+
+// ─── Clients ─────────────────────────────────────────────────────────────────
+async function loadClients() {
+  const tbody = document.getElementById('clientsTable');
+  try {
+    const d = await iduApi({ cmd: 'clients' });
+    const clients = d.clients || [];
+    document.getElementById('totalClients').textContent = clients.length + ' device' + (clients.length !== 1 ? 's' : '');
+
+    if (!clients.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-dim);padding:20px">No clients</td></tr>';
+      return;
+    }
+    tbody.innerHTML = clients.map(c => `
+      <tr>
+        <td>${c.hostname || '<span style="color:var(--text-dim)">unknown</span>'}</td>
+        <td>${c.ip || '—'}</td>
+        <td class="mac-cell">${c.mac || '—'}</td>
+        <td><span class="badge badge-blue">${c.iface || 'br-lan'}</span></td>
+        <td style="color:var(--text-dim)">${c.expires || '—'}</td>
+      </tr>`).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--accent-red);padding:20px">Error: ${e.message}</td></tr>`;
+  }
+}
+
+// ─── Speedtest ────────────────────────────────────────────────────────────────
+async function runSpeedtest() {
+  const btn = document.getElementById('speedBtn');
+  btn.disabled = true; btn.textContent = '⏳ Testing...';
+  document.getElementById('speedLatency').textContent = '—';
+  document.getElementById('speedDown').textContent = '—';
+  document.getElementById('speedUp').textContent = '—';
+  try {
+    const t0 = performance.now();
+    await fetch('https://speed.cloudflare.com/__down?bytes=0', { cache: 'no-store' });
+    document.getElementById('speedLatency').textContent = Math.round(performance.now() - t0);
+
+    const dlStart = performance.now();
+    const dlResp = await fetch('https://speed.cloudflare.com/__down?bytes=5000000', { cache: 'no-store' });
+    await dlResp.arrayBuffer();
+    const dlMbps = ((5 * 8) / ((performance.now() - dlStart) / 1000)).toFixed(1);
+    document.getElementById('speedDown').textContent = dlMbps;
+
+    const ulData = new Uint8Array(1000000);
+    const ulStart = performance.now();
+    await fetch('https://speed.cloudflare.com/__up', {
+      method: 'POST', body: ulData, cache: 'no-store',
+      headers: { 'Content-Type': 'application/octet-stream' }
+    });
+    document.getElementById('speedUp').textContent = ((1 * 8) / ((performance.now() - ulStart) / 1000)).toFixed(1);
+  } catch(e) {
+    document.getElementById('speedLatency').textContent = 'ERR';
+  }
+  btn.disabled = false; btn.textContent = '▶ Run Speedtest';
+}
+
+// ─── Reboot confirm ──────────────────────────────────────────────────────────
+function confirmReboot() {
+  if (confirm('Reboot the router? You will lose connection for ~60 seconds.')) {
+    iduAction('reboot');
+  }
+}
+
+// ─── WiFi Settings ────────────────────────────────────────────────────────────
+async function loadWifiSettings() {
+  const statusEl = document.getElementById('wifiSettingsStatus');
+  statusEl.textContent = '⏳ Loading WiFi settings...';
+  try {
+    const d = await iduApi({ cmd: 'get_wifi' });
+    if (!d.ok) { statusEl.textContent = '✗ ' + d.error; return; }
+
+    // 2.4 GHz
+    document.getElementById('wifi24ssid').value     = d.ssid_24 || '';
+    document.getElementById('wifi24pass').value     = d.pass_24 || '';
+    document.getElementById('wifi24enabled').checked = d.enabled_24 !== false;
+    const ch24 = document.getElementById('wifi24ch');
+    ch24.value = d.ch_24 || 'auto';
+    if (!ch24.value) ch24.value = 'auto';
+
+    // 5 GHz
+    document.getElementById('wifi5ssid').value      = d.ssid_5 || '';
+    document.getElementById('wifi5pass').value      = d.pass_5 || '';
+    document.getElementById('wifi5enabled').checked  = d.enabled_5 !== false;
+    const ch5 = document.getElementById('wifi5ch');
+    ch5.value = d.ch_5 || 'auto';
+    if (!ch5.value) ch5.value = 'auto';
+
+    statusEl.textContent = '✓ Settings loaded';
+    setTimeout(() => statusEl.textContent = '', 2000);
+  } catch(e) {
+    statusEl.textContent = '✗ Error: ' + e.message;
+  }
+}
+
+async function applyWifi(band) {
+  const statusEl = document.getElementById('wifiSettingsStatus');
+  const ssid    = document.getElementById(`wifi${band}ssid`).value.trim();
+  const pass    = document.getElementById(`wifi${band}pass`).value;
+  const ch      = document.getElementById(`wifi${band}ch`).value;
+  const enabled = document.getElementById(`wifi${band}enabled`).checked ? '1' : '0';
+
+  if (!ssid) { statusEl.textContent = '✗ SSID cannot be empty'; return; }
+  if (pass && pass.length < 8) { statusEl.textContent = '✗ Password must be at least 8 characters'; return; }
+
+  statusEl.textContent = `⏳ Applying ${band === '24' ? '2.4' : '5'} GHz settings... (WiFi will restart briefly)`;
+  try {
+    const d = await iduApi({ cmd: 'set_wifi', band, ssid, pass, ch, enabled });
+    statusEl.textContent = d.ok
+      ? `✓ ${band === '24' ? '2.4' : '5'} GHz updated — WiFi restarting...`
+      : '✗ ' + d.error;
+    if (d.ok) setTimeout(refreshStatus, 8000);
+  } catch(e) {
+    statusEl.textContent = '✗ Error: ' + e.message;
+  }
+}
+
+function togglePw(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+refreshAll();
+loadWifiSettings();
+setInterval(refreshStatus, 30000);
+</script>
+</body>
+</html>

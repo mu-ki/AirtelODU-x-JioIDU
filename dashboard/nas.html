@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mugunth NAS</title>
+<style>
+:root {
+  --bg: #0d0f14; --surface: #161920; --surface2: #1e2130; --border: #2a2d3e;
+  --accent: #4A9EFF; --accent-green: #1DB954; --accent-red: #FF4444; --accent-amber: #FFA500;
+  --text: #e8eaf0; --text-dim: #8b8fa8; --radius: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+/* Header */
+.header { display: flex; align-items: center; gap: 14px; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.logo { width: 36px; height: 36px; border-radius: 9px; background: var(--accent); color: #000; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; }
+.header-title { font-size: 17px; font-weight: 700; }
+.header-sub { font-size: 11px; color: var(--text-dim); }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hbtn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+.hbtn:hover { background: var(--border); }
+
+/* Layout */
+.container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+/* Disk info bar */
+.disk-bar { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.disk-info { display: flex; gap: 24px; align-items: center; flex: 1; }
+.disk-stat { text-align: center; }
+.disk-stat-val { font-size: 18px; font-weight: 800; color: var(--accent); }
+.disk-stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.disk-progress-wrap { flex: 1; min-width: 120px; }
+.disk-progress { background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; }
+.disk-progress-fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.4s; }
+.smb-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(29,185,84,0.12); color: var(--accent-green); padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+.smb-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.no-drive-banner { background: rgba(255,165,0,0.1); border: 1px solid rgba(255,165,0,0.3); border-radius: var(--radius); padding: 20px; text-align: center; color: var(--accent-amber); }
+.no-drive-banner h3 { font-size: 16px; margin-bottom: 6px; }
+.no-drive-banner p { font-size: 13px; color: var(--text-dim); }
+
+/* Toolbar */
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.breadcrumb { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 200px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; font-size: 13px; overflow-x: auto; white-space: nowrap; }
+.breadcrumb a { color: var(--accent); text-decoration: none; cursor: pointer; }
+.breadcrumb a:hover { text-decoration: underline; }
+.breadcrumb span { color: var(--text-dim); }
+.tbtn { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 7px 14px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tbtn:hover { background: var(--border); }
+.tbtn.primary { background: var(--accent); color: #000; border-color: var(--accent); }
+.tbtn.primary:hover { opacity: 0.85; }
+.tbtn.danger { color: var(--accent-red); }
+
+/* File grid */
+.file-grid { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.file-header { display: grid; grid-template-columns: auto 1fr 100px 150px 80px; gap: 0; padding: 10px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+.file-row { display: grid; grid-template-columns: auto 1fr 100px 150px 80px; gap: 0; padding: 9px 16px; border-bottom: 1px solid var(--border); align-items: center; cursor: pointer; transition: background 0.1s; user-select: none; }
+.file-row:last-child { border-bottom: none; }
+.file-row:hover { background: var(--surface2); }
+.file-row.selected { background: rgba(74,158,255,0.1); }
+.file-icon { width: 32px; font-size: 20px; text-align: center; margin-right: 8px; }
+.file-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-name a { color: var(--text); text-decoration: none; }
+.file-size { font-size: 12px; color: var(--text-dim); font-family: monospace; }
+.file-mtime { font-size: 12px; color: var(--text-dim); }
+.file-actions { display: flex; gap: 6px; justify-content: flex-end; opacity: 0; transition: opacity 0.1s; }
+.file-row:hover .file-actions { opacity: 1; }
+.faction { background: none; border: none; cursor: pointer; font-size: 15px; padding: 2px 4px; border-radius: 4px; color: var(--text-dim); }
+.faction:hover { background: var(--border); color: var(--text); }
+.faction.del:hover { color: var(--accent-red); }
+.empty-dir { padding: 48px; text-align: center; color: var(--text-dim); font-size: 14px; }
+
+/* Upload drop zone */
+.drop-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 28px; text-align: center; color: var(--text-dim); margin-top: 14px; transition: all 0.2s; cursor: pointer; }
+.drop-zone:hover, .drop-zone.drag-over { border-color: var(--accent); color: var(--accent); background: rgba(74,158,255,0.05); }
+.drop-zone p { font-size: 14px; }
+.drop-zone small { font-size: 12px; opacity: 0.7; }
+#fileInput { display: none; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 100; display: none; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; min-width: 320px; max-width: 480px; width: 90%; }
+.modal h3 { font-size: 16px; margin-bottom: 16px; }
+.modal input { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 9px 12px; border-radius: 7px; font-size: 13px; outline: none; }
+.modal input:focus { border-color: var(--accent); }
+.modal-btns { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+.modal-btn { padding: 8px 18px; border-radius: 7px; border: 1px solid var(--border); cursor: pointer; font-size: 13px; font-weight: 600; }
+.modal-btn.ok { background: var(--accent); color: #000; border-color: var(--accent); }
+.modal-btn.cancel { background: var(--surface2); color: var(--text); }
+
+/* Upload progress */
+.upload-progress { margin-top: 10px; display: none; }
+.upload-progress.show { display: block; }
+.progress-bar { background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 4px; transition: width 0.2s; }
+.upload-status { font-size: 12px; color: var(--text-dim); margin-top: 4px; }
+
+/* Status toast */
+.toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 12px 18px; font-size: 13px; z-index: 200; transform: translateY(100px); opacity: 0; transition: all 0.3s; max-width: 320px; }
+.toast.show { transform: translateY(0); opacity: 1; }
+.toast.ok { border-color: var(--accent-green); }
+.toast.err { border-color: var(--accent-red); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">💾</div>
+  <div>
+    <div class="header-title">Mugunth NAS</div>
+    <div class="header-sub">USB File Browser · JioRouter AX6000</div>
+  </div>
+  <div class="header-right">
+    <div class="smb-badge" id="smbBadge" style="display:none">
+      <div class="dot"></div> SMB Active · \\192.168.1.1\USB
+    </div>
+    <a href="/dashboard.html" class="hbtn">🏠 Dashboard</a>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Disk info -->
+  <div class="disk-bar" id="diskBar" style="display:none">
+    <div class="disk-info">
+      <div class="disk-stat"><div class="disk-stat-val" id="diskUsed">—</div><div class="disk-stat-label">Used</div></div>
+      <div class="disk-stat"><div class="disk-stat-val" id="diskFree">—</div><div class="disk-stat-label">Free</div></div>
+      <div class="disk-stat"><div class="disk-stat-val" id="diskTotal">—</div><div class="disk-stat-label">Total</div></div>
+      <div class="disk-progress-wrap">
+        <div style="font-size:11px;color:var(--text-dim);margin-bottom:4px" id="diskPct">0%</div>
+        <div class="disk-progress"><div class="disk-progress-fill" id="diskFill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- No drive banner -->
+  <div class="no-drive-banner" id="noDriveBanner">
+    <h3>🔌 No USB Drive Detected</h3>
+    <p>Plug a USB drive into the JioRouter AX6000 — it will auto-mount and appear here.</p>
+    <p style="margin-top:8px;font-size:12px">SMB share will be available at <code style="color:var(--accent)">\\192.168.1.1\USB</code></p>
+  </div>
+
+  <!-- File browser (hidden until drive mounted) -->
+  <div id="fileBrowser" style="display:none">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="breadcrumb" id="breadcrumb">📁 USB Drive</div>
+      <button class="tbtn" onclick="loadDir(currentPath)">↻ Refresh</button>
+      <button class="tbtn primary" onclick="showMkdirModal()">📁+ New Folder</button>
+      <button class="tbtn primary" onclick="document.getElementById('fileInput').click()">⬆ Upload</button>
+      <input type="file" id="fileInput" multiple onchange="uploadFiles(this.files)">
+    </div>
+
+    <!-- File grid -->
+    <div class="file-grid" id="fileGrid">
+      <div class="file-header">
+        <div style="width:40px"></div>
+        <div>Name</div>
+        <div>Size</div>
+        <div>Modified</div>
+        <div></div>
+      </div>
+      <div class="empty-dir" id="emptyMsg">Loading...</div>
+    </div>
+
+    <!-- Drop zone -->
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <p>📂 Drop files here to upload</p>
+      <small>or click to select files</small>
+      <div class="upload-progress" id="uploadProgress">
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div class="upload-status" id="uploadStatus"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Mkdir modal -->
+<div class="modal-overlay" id="mkdirModal">
+  <div class="modal">
+    <h3>📁 New Folder</h3>
+    <input type="text" id="mkdirName" placeholder="Folder name" onkeydown="if(event.key==='Enter')confirmMkdir()">
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeMkdirModal()">Cancel</button>
+      <button class="modal-btn ok" onclick="confirmMkdir()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rename modal -->
+<div class="modal-overlay" id="renameModal">
+  <div class="modal">
+    <h3>✏️ Rename</h3>
+    <input type="text" id="renameName" placeholder="New name" onkeydown="if(event.key==='Enter')confirmRename()">
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeRenameModal()">Cancel</button>
+      <button class="modal-btn ok" onclick="confirmRename()">Rename</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/cgi-bin/nas_api.sh';
+let currentPath = '/';
+let renameTarget = '';
+
+// ── API ──────────────────────────────────────────────────────────────────────
+function nasXhr(params) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', API + '?' + new URLSearchParams(params));
+    xhr.timeout = 15000;
+    xhr.onload = () => {
+      try { resolve(JSON.parse(xhr.responseText)); }
+      catch(e) { reject(new Error('JSON: ' + xhr.responseText.substring(0, 80))); }
+    };
+    xhr.onerror = () => reject(new Error('Network error'));
+    xhr.ontimeout = () => reject(new Error('Timeout'));
+    xhr.send();
+  });
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg, type = 'ok', dur = 3000) {
+  const el = document.getElementById('toast');
+  el.textContent = (type === 'ok' ? '✓ ' : '✗ ') + msg;
+  el.className = `toast ${type} show`;
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+// ── Format bytes ──────────────────────────────────────────────────────────────
+function fmtSize(bytes) {
+  if (!bytes || bytes === 0) return '—';
+  const units = ['B','KB','MB','GB','TB'];
+  let i = 0, n = bytes;
+  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+  return n.toFixed(i > 0 ? 1 : 0) + ' ' + units[i];
+}
+
+// ── File icon ─────────────────────────────────────────────────────────────────
+function fileIcon(item) {
+  if (item.type === 'dir') return '📁';
+  const icons = {
+    '.mp4': '🎬', '.mkv': '🎬', '.avi': '🎬', '.mov': '🎬', '.wmv': '🎬',
+    '.mp3': '🎵', '.flac': '🎵', '.wav': '🎵', '.aac': '🎵', '.m4a': '🎵',
+    '.jpg': '🖼️', '.jpeg': '🖼️', '.png': '🖼️', '.gif': '🖼️', '.webp': '🖼️',
+    '.pdf': '📄', '.doc': '📝', '.docx': '📝', '.xls': '📊', '.xlsx': '📊',
+    '.zip': '🗜️', '.rar': '🗜️', '.tar': '🗜️', '.gz': '🗜️', '.7z': '🗜️',
+    '.exe': '⚙️', '.apk': '📱', '.iso': '💿',
+    '.txt': '📃', '.log': '📃', '.md': '📃',
+  };
+  return icons[item.ext] || '📄';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+async function init() {
+  // Check SMB status
+  try {
+    const s = await nasXhr({ cmd: 'smb_status' });
+    if (s.running) document.getElementById('smbBadge').style.display = 'flex';
+  } catch(e) {}
+
+  // Check disk
+  await checkDisk();
+}
+
+async function checkDisk() {
+  try {
+    const d = await nasXhr({ cmd: 'diskinfo' });
+    if (d.mounted) {
+      document.getElementById('noDriveBanner').style.display = 'none';
+      document.getElementById('fileBrowser').style.display = 'block';
+      document.getElementById('diskBar').style.display = 'flex';
+      const toGB = kb => (kb / 1024 / 1024).toFixed(1) + ' GB';
+      document.getElementById('diskUsed').textContent = toGB(d.used_kb);
+      document.getElementById('diskFree').textContent = toGB(d.avail_kb);
+      document.getElementById('diskTotal').textContent = toGB(d.total_kb);
+      document.getElementById('diskPct').textContent = d.pct + '%';
+      document.getElementById('diskFill').style.width = d.pct + '%';
+      document.getElementById('diskFill').style.background =
+        d.pct > 90 ? 'var(--accent-red)' : d.pct > 70 ? 'var(--accent-amber)' : 'var(--accent-green)';
+      await loadDir('/');
+    } else {
+      document.getElementById('noDriveBanner').style.display = 'block';
+      document.getElementById('fileBrowser').style.display = 'none';
+    }
+  } catch(e) {
+    console.error('diskinfo error:', e);
+  }
+}
+
+// ── Directory listing ─────────────────────────────────────────────────────────
+async function loadDir(path) {
+  currentPath = path || '/';
+  updateBreadcrumb(currentPath);
+  const grid = document.getElementById('fileGrid');
+
+  // Keep header
+  const header = grid.querySelector('.file-header');
+  grid.innerHTML = '';
+  grid.appendChild(header);
+
+  const loading = document.createElement('div');
+  loading.className = 'empty-dir';
+  loading.textContent = '⏳ Loading...';
+  grid.appendChild(loading);
+
+  try {
+    const d = await nasXhr({ cmd: 'list', path: currentPath });
+    grid.innerHTML = '';
+    grid.appendChild(header);
+
+    if (!d.ok) {
+      if (d.error === 'no_drive') {
+        document.getElementById('noDriveBanner').style.display = 'block';
+        document.getElementById('fileBrowser').style.display = 'none';
+        return;
+      }
+      const err = document.createElement('div');
+      err.className = 'empty-dir';
+      err.textContent = '⚠️ ' + d.error;
+      grid.appendChild(err);
+      return;
+    }
+
+    // Back button (not root)
+    if (currentPath !== '/') {
+      const parentPath = currentPath.replace(/\/[^/]+\/?$/, '') || '/';
+      const row = makeRow({ name: '..', type: 'dir', _path: parentPath, _isBack: true });
+      grid.appendChild(row);
+    }
+
+    if (!d.items || d.items.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-dir';
+      empty.textContent = '📂 Empty folder';
+      grid.appendChild(empty);
+      return;
+    }
+
+    // Dirs first, then files
+    const dirs  = d.items.filter(i => i.type === 'dir');
+    const files = d.items.filter(i => i.type === 'file');
+    [...dirs, ...files].forEach(item => grid.appendChild(makeRow(item)));
+
+  } catch(e) {
+    const err = document.createElement('div');
+    err.className = 'empty-dir';
+    err.textContent = '⚠️ Error: ' + e.message;
+    grid.appendChild(err);
+  }
+}
+
+function makeRow(item) {
+  const row = document.createElement('div');
+  row.className = 'file-row';
+  const isDir = item.type === 'dir';
+  const itemPath = item._isBack ? item._path : (currentPath.replace(/\/$/, '') + '/' + item.name);
+
+  row.innerHTML = `
+    <div class="file-icon">${item._isBack ? '⬆️' : fileIcon(item)}</div>
+    <div class="file-name">${item._isBack ? '<span style="color:var(--text-dim)">..</span>' : `<span>${item.name}</span>`}</div>
+    <div class="file-size">${isDir ? '—' : fmtSize(item.size)}</div>
+    <div class="file-mtime">${item.mtime || '—'}</div>
+    <div class="file-actions">
+      ${!item._isBack && !isDir ? `<button class="faction" title="Download" onclick="downloadFile(event,'${encodeURIComponent(itemPath)}')">⬇️</button>` : ''}
+      ${!item._isBack ? `<button class="faction" title="Rename" onclick="showRenameModal(event,'${encodeURIComponent(itemPath)}','${encodeURIComponent(item.name)}')">✏️</button>` : ''}
+      ${!item._isBack ? `<button class="faction del" title="Delete" onclick="deleteItem(event,'${encodeURIComponent(itemPath)}','${encodeURIComponent(item.name)}')">🗑️</button>` : ''}
+    </div>`;
+
+  if (isDir) {
+    row.addEventListener('click', e => {
+      if (e.target.closest('.file-actions')) return;
+      loadDir(itemPath);
+    });
+    row.style.cursor = 'pointer';
+  }
+  return row;
+}
+
+// ── Breadcrumb ────────────────────────────────────────────────────────────────
+function updateBreadcrumb(path) {
+  const bc = document.getElementById('breadcrumb');
+  const parts = path.split('/').filter(Boolean);
+  let html = `<a onclick="loadDir('/')">💾 USB</a>`;
+  let built = '';
+  parts.forEach((p, i) => {
+    built += '/' + p;
+    const cp = built;
+    html += ` <span>/</span> `;
+    if (i === parts.length - 1) html += `<span style="color:var(--text)">${p}</span>`;
+    else html += `<a onclick="loadDir('${cp}')">${p}</a>`;
+  });
+  bc.innerHTML = html;
+}
+
+// ── Download ──────────────────────────────────────────────────────────────────
+function downloadFile(e, encPath) {
+  e.stopPropagation();
+  const a = document.createElement('a');
+  a.href = API + '?cmd=download&path=' + encPath;
+  a.click();
+}
+
+// ── Delete ────────────────────────────────────────────────────────────────────
+async function deleteItem(e, encPath, encName) {
+  e.stopPropagation();
+  const name = decodeURIComponent(encName);
+  if (!confirm(`Delete "${name}"?`)) return;
+  try {
+    const d = await nasXhr({ cmd: 'delete', path: decodeURIComponent(encPath) });
+    if (d.ok) { toast(`Deleted "${name}"`); loadDir(currentPath); }
+    else toast(d.error || 'Delete failed', 'err');
+  } catch(e) { toast('Error: ' + e.message, 'err'); }
+}
+
+// ── Mkdir ─────────────────────────────────────────────────────────────────────
+function showMkdirModal() {
+  document.getElementById('mkdirModal').classList.add('show');
+  document.getElementById('mkdirName').value = '';
+  setTimeout(() => document.getElementById('mkdirName').focus(), 50);
+}
+function closeMkdirModal() { document.getElementById('mkdirModal').classList.remove('show'); }
+async function confirmMkdir() {
+  const name = document.getElementById('mkdirName').value.trim();
+  if (!name) return;
+  closeMkdirModal();
+  const path = currentPath.replace(/\/$/, '') + '/' + name;
+  try {
+    const d = await nasXhr({ cmd: 'mkdir', path });
+    if (d.ok) { toast(`Created "${name}"`); loadDir(currentPath); }
+    else toast(d.error || 'Failed', 'err');
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+// ── Rename ────────────────────────────────────────────────────────────────────
+function showRenameModal(e, encPath, encName) {
+  e.stopPropagation();
+  renameTarget = decodeURIComponent(encPath);
+  document.getElementById('renameModal').classList.add('show');
+  document.getElementById('renameName').value = decodeURIComponent(encName);
+  setTimeout(() => document.getElementById('renameName').select(), 50);
+}
+function closeRenameModal() { document.getElementById('renameModal').classList.remove('show'); }
+async function confirmRename() {
+  const newName = document.getElementById('renameName').value.trim();
+  if (!newName) return;
+  closeRenameModal();
+  const dir = renameTarget.replace(/\/[^/]+$/, '');
+  const to = dir + '/' + newName;
+  try {
+    const d = await nasXhr({ cmd: 'rename', from: renameTarget, to });
+    if (d.ok) { toast(`Renamed to "${newName}"`); loadDir(currentPath); }
+    else toast(d.error || 'Rename failed', 'err');
+  } catch(e) { toast(e.message, 'err'); }
+}
+
+// ── Upload ────────────────────────────────────────────────────────────────────
+async function uploadFiles(files) {
+  if (!files || !files.length) return;
+  const prog = document.getElementById('uploadProgress');
+  const fill = document.getElementById('progressFill');
+  const status = document.getElementById('uploadStatus');
+  prog.classList.add('show');
+
+  for (let i = 0; i < files.length; i++) {
+    const file = files[i];
+    status.textContent = `Uploading ${i + 1}/${files.length}: ${file.name} (${fmtSize(file.size)})`;
+    fill.style.width = ((i / files.length) * 100) + '%';
+
+    const fd = new FormData();
+    fd.append('file', file, file.name);
+
+    await new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', API + '?cmd=upload&path=' + encodeURIComponent(currentPath));
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = ((i + e.loaded / e.total) / files.length) * 100;
+          fill.style.width = pct + '%';
+        }
+      };
+      xhr.onload = () => { resolve(); };
+      xhr.onerror = () => { toast('Upload failed: ' + file.name, 'err'); resolve(); };
+      xhr.send(fd);
+    });
+  }
+
+  fill.style.width = '100%';
+  status.textContent = `✓ Uploaded ${files.length} file(s)`;
+  setTimeout(() => { prog.classList.remove('show'); fill.style.width = '0%'; }, 2000);
+  toast(`Uploaded ${files.length} file(s)`);
+  loadDir(currentPath);
+  document.getElementById('fileInput').value = '';
+}
+
+// ── Drag and drop ─────────────────────────────────────────────────────────────
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('drag-over');
+  uploadFiles(e.dataTransfer.files);
+});
+
+// ── Boot ──────────────────────────────────────────────────────────────────────
+init();
+// Poll for USB insertion every 5s when no drive
+setInterval(async () => {
+  if (document.getElementById('noDriveBanner').style.display !== 'none') {
+    await checkDisk();
+  }
+}, 5000);
+</script>
+</body>
+</html>
