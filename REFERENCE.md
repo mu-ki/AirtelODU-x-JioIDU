@@ -11,12 +11,12 @@
 Internet (Jio 5G/4G)
        │
    Airtel ODU (outdoor unit)
-   IP: 192.168.0.1  ← admin panel
+   IP: 192.168.10.1  ← admin panel  (changed from 192.168.0.1 after Dec 2026 reboot)
        │  LAN port (Ethernet cable)
        ↓
    Jio IDU (indoor router / AX6000)
-   WAN IP: 192.168.0.101  ← gets IP from ODU
-   LAN IP: 192.168.1.1    ← your home network gateway
+   WAN IP: 192.168.10.100  ← static, on ODU's new subnet
+   LAN IP: 192.168.1.1     ← your home network gateway
        │
        ├── WiFi 2.4 GHz
        ├── WiFi 5 GHz
@@ -34,7 +34,7 @@ Internet (Jio 5G/4G)
 
 | Device | Access URL | Username | Password |
 |--------|-----------|----------|----------|
-| Airtel ODU | http://192.168.0.1/dashboard.html | `admin` | `AZYODBAF00044376` (serial) |
+| Airtel ODU | http://192.168.10.1/dashboard.html | `admin` | `AZYODBAF00044376` (serial) |
 | Jio IDU (OpenWrt) | http://192.168.1.1/dashboard.html | `root` | `Admin@123` |
 | IDU SSH | `ssh root@192.168.1.1` | `root` | `Admin@123` |
 | IDU LuCI (stock UI) | http://192.168.1.1 | `root` / `admin` | `Admin@123` |
@@ -52,7 +52,7 @@ All pages are live on the IDU router. Access from any device on your home WiFi.
 | Page | URL | What it does |
 |------|-----|-------------|
 | **IDU Dashboard** | http://192.168.1.1/dashboard.html | WAN status, system stats, WiFi info, speedtest, connected clients, WiFi settings editor |
-| **ODU Dashboard** | http://192.168.0.1/dashboard.html | Signal (RAT/band), registration, operator, CWMP status, LAN/WAN IPs |
+| **ODU Dashboard** | http://192.168.10.1/dashboard.html | Signal (RAT/band), registration, operator, CWMP status, LAN/WAN IPs |
 | **NAS File Browser** | http://192.168.1.1/nas.html | Browse, upload, download, delete, rename files on USB drive |
 
 ---
@@ -166,8 +166,8 @@ df -h /mnt/usb             # USB disk usage
 | Property | Value |
 |----------|-------|
 | Model | Airtel ODU (AOD4101ZY) |
-| Admin panel | http://192.168.0.1 |
-| CGI API | http://192.168.0.1/cgi-bin/odu_api.sh |
+| Admin panel | http://192.168.10.1 |
+| CGI API | http://192.168.10.1/cgi-bin/odu_api.sh |
 | Web server | mini_httpd |
 
 ### ODU dashboard fields (from CGI)
@@ -241,7 +241,7 @@ ssh root@192.168.1.1
 
 ### SSH into ODU manually
 ```powershell
-ssh admin@192.168.0.1
+ssh admin@192.168.10.1
 # password: AZYODBAF00044376
 ```
 
@@ -251,6 +251,8 @@ ssh admin@192.168.0.1
 
 | Issue | Root cause | Fix applied |
 |-------|-----------|-------------|
+| ODU IP changed to 192.168.10.1 after reboot | ODU firmware reset to new default LAN IP (was 192.168.0.1) | Set IDU WAN static to 192.168.10.100/24, gateway 192.168.10.1 via UCI |
+| ODU IPv4 ARP broken after power cycle | ODU ARP responder crashed; only IPv6 NDP worked | Used PC→IDU(SSH)→nc→ODU(SSH) jump chain to diagnose; fixed by correcting WAN subnet |
 | ODU dashboard showed all "—" | 3 bugs at once (see below) | Fixed in odu_dashboard.html |
 | `fetch()` failed on ODU page | Chromium Private Network Access API blocks fetch() between private IPs | Replaced all `fetch()` with `XMLHttpRequest` |
 | `ip` command not found in ODU CGI | mini_httpd runs with minimal PATH, /sbin not included | Added `export PATH=/sbin:/usr/sbin:/bin:/usr/bin:$PATH` to CGI |

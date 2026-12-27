@@ -1,0 +1,6 @@
+Waiting 30s for CLAT...
+
+--- 8.8.8.8 ping statistics ---
+2 packets transmitted, 0 packets received, 100% packet loss
+{"uptime_min":14,"rat_val":"19","rat_cur":"4/5G","reg":"HOME","operator":"airtel","cereg":"1","c5greg":"0","wan_v6":"2401:4900:9240:edb5:ed1f:eae1:fc60:70d0/128","lan_ip":"192.168.10.1,100.123.255.192","clat_ip":"","cwmp_enabled":"536870913","watchdog":"stopped","sim":"MIPC_SIM_STATUS_COMPLETE_READY"}
+
